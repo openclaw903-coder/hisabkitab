@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>HisabKitab — Expense & Receivable Tracker</title>
 <meta name="theme-color" content="#059669">
 <link rel="manifest" href="manifest.json">
@@ -41,7 +41,7 @@ main{padding-top:20px}
 .btn-g{background:#f1f5f9;color:#334155}.btn-g:hover{background:#e2e8f0}
 .btn-sm{padding:7px 12px;font-size:12px;border-radius:9px}
 .btn-block{width:100%;height:44px}
-input,select,textarea{width:100%;height:42px;padding:0 14px;border:1px solid #e2e8f0;border-radius:12px;font-size:14px;font-family:inherit;background:#fff;color:#0f172a}
+input,select,textarea{width:100%;height:42px;padding:0 14px;border:1px solid #e2e8f0;border-radius:12px;font-size:16px;font-family:inherit;background:#fff;color:#0f172a;scroll-margin-top:90px;scroll-margin-bottom:140px}
 input:focus,select:focus{outline:none;border-color:#059669;box-shadow:0 0 0 3px rgba(5,150,105,.15)}
 label.fl{display:block;font-size:12px;font-weight:500;color:#475569;margin:0 0 4px}
 .field{margin-bottom:14px}
@@ -51,8 +51,15 @@ label.fl{display:block;font-size:12px;font-weight:500;color:#475569;margin:0 0 4
 .tab.on{background:#0f172a;color:#fff}
 .badge{display:inline-block;min-width:18px;text-align:center;padding:1px 6px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:10px;font-weight:700;margin-left:4px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #f1f5f9;border-radius:12px;background:#f8fafc;margin-bottom:8px}
-.row .t{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .s{font-size:11px;color:#94a3b8;margin-top:2px}
+.row .t{font-size:15px;font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.row .amt{font-weight:800;flex-shrink:0;white-space:nowrap}
+.loanrow{flex-direction:column;align-items:stretch;gap:5px;padding:14px}
+.loan-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.loan-top .t{flex:1;min-width:0}
+.loan-actions{display:flex;align-items:center;gap:8px;margin-top:6px}
+.loan-actions .btn{flex:1;height:40px}
+.loan-actions .iconbtn{flex-shrink:0;width:40px;height:40px;font-size:17px;background:#fff;border:1px solid #e2e8f0}
+.row .s{font-size:12px;color:#64748b;margin-top:2px;line-height:1.45;overflow-wrap:anywhere}
 .chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600}
 .iconbtn{border:none;background:none;cursor:pointer;color:#cbd5e1;font-size:15px;padding:6px;border-radius:8px}
 .iconbtn:hover{color:#e11d48;background:#fff1f2}
@@ -60,17 +67,13 @@ label.fl{display:block;font-size:12px;font-weight:500;color:#475569;margin:0 0 4
 .seg button{border:none;background:none;padding:9px;border-radius:9px;font-size:13px;font-weight:700;color:#475569;cursor:pointer;font-family:inherit}
 .seg button.on{background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.12)}
 .modal{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-.modal .box{background:#fff;border-radius:18px;max-width:400px;width:100%;padding:22px;max-height:90vh;overflow-y:auto}
+.modal .box{background:#fff;border-radius:18px;max-width:400px;width:100%;padding:22px;max-height:90dvh;overflow-y:auto}
 .hidden{display:none!important}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:80;width:92%;max-width:380px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .toast{background:#0f172a;color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:500;text-align:center;box-shadow:0 8px 24px rgba(15,23,42,.25)}
 .toast.err{background:#e11d48}.toast.warn{background:#d97706}
 #syncbar{display:none;align-items:center;gap:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;margin-bottom:12px}
 #syncbar.show{display:flex}
-.mic{width:44px;height:44px;border-radius:12px;background:#e11d48;color:#fff;border:none;font-size:19px;cursor:pointer;flex-shrink:0}
-.mic.listening{animation:pulse 1.4s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(225,29,72,.55)}70%{box-shadow:0 0 0 14px rgba(225,29,72,0)}100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}}
-.sample{padding:5px 11px;border-radius:999px;background:#f1f5f9;border:none;font-size:11px;font-weight:600;color:#334155;cursor:pointer;font-family:inherit;white-space:nowrap}
 .bar{height:8px;background:#f1f5f9;border-radius:999px;overflow:hidden}
 .bar>div{height:100%;border-radius:999px}
 .empty{padding:36px 16px;text-align:center;border:1px dashed #e2e8f0;border-radius:14px;background:#f8fafc;color:#64748b;font-size:13px}
@@ -149,27 +152,6 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
     <div class="card kpi"><div class="lbl">Net</div><div class="val" id="k-net">Rs. 0</div><div class="sub">Balance + Receive − Pay</div></div>
   </section>
 
-  <section class="card mb" style="padding:14px">
-    <div class="flex">
-      <button id="btn-mic" class="mic" type="button" title="Voice entry">🎤</button>
-      <div style="flex:1;position:relative">
-        <input id="quick-input" type="text" placeholder='Speak or type: "500 petrol", "Ali se 2000 lene hain"' style="padding-right:74px">
-        <button id="btn-quick" class="btn btn-d btn-sm" type="button" style="position:absolute;right:6px;top:6px">Add</button>
-      </div>
-      <select id="voice-lang" style="width:auto;flex-shrink:0" title="Voice language">
-        <option value="ur-PK">Urdu</option><option value="en-US">English</option>
-      </select>
-    </div>
-    <div id="voice-status" class="hidden" style="margin-top:10px;background:#fff1f2;border:1px solid #fecdd3;color:#be123c;border-radius:10px;padding:9px 12px;font-size:13px"></div>
-    <div class="flex" style="margin-top:10px;overflow-x:auto;padding-bottom:2px">
-      <span style="font-size:11px;color:#94a3b8;flex-shrink:0">Try:</span>
-      <button class="sample" data-cmd="500 petrol" type="button">500 petrol</button>
-      <button class="sample" data-cmd="paanch sau chai" type="button">paanch sau chai</button>
-      <button class="sample" data-cmd="Ali se do hazaar lene hain" type="button">Ali se do hazaar lene hain</button>
-      <button class="sample" data-cmd="Ali ko do hazaar dene hain" type="button">Ali ko do hazaar dene hain</button>
-      <button class="sample" data-cmd="das hazaar tankhwah" type="button">das hazaar tankhwah</button>
-    </div>
-  </section>
 
   <nav class="tabs mb">
     <button class="tab on" data-tab="expenses" type="button">Expenses</button>
@@ -369,14 +351,6 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
   </div>
 </div></div>
 
-<div id="modal-confirm" class="modal hidden"><div class="box">
-  <h3 style="margin:0 0 10px">Confirm Entry</h3>
-  <div id="confirm-body" style="font-size:14px;line-height:1.7;margin-bottom:18px"></div>
-  <div class="flex" style="justify-content:flex-end">
-    <button class="btn btn-g" id="confirm-cancel" type="button">Cancel</button>
-    <button class="btn btn-p" id="confirm-ok" type="button">Save</button>
-  </div>
-</div></div>
 
 <div id="toast"></div>
 <script type="module">
@@ -536,10 +510,11 @@ function renderEventOptions(){
 function txRow(t, showEvent=true){
   const inc=t.type==='income';
   return `<div class="row"><div style="min-width:0;flex:1">
-    <div class="flex" style="gap:6px"><span class="t">${esc(t.note)}</span>${chip(inc?'Income':(t.category||'Other'))}
-    ${showEvent&&t.eventId?`<span class="chip" style="background:#fef3c7;color:#92400e">🎉 ${esc(eventName(t.eventId))}</span>`:''}</div>
-    <div class="s">${esc(t.date)}</div></div>
-    <div class="flex"><span style="font-weight:800" class="${inc?'green':'rose'}">${inc?'+':'−'}${fmt(t.amount)}</span>
+    <div class="t">${esc(t.note)}</div>
+    <div class="flex" style="gap:6px;flex-wrap:wrap;margin-top:4px">${chip(inc?'Income':(t.category||'Other'))}
+    ${showEvent&&t.eventId?`<span class="chip" style="background:#fef3c7;color:#92400e">🎉 ${esc(eventName(t.eventId))}</span>`:''}
+    <span class="s" style="margin:0">${esc(t.date)}</span></div></div>
+    <div class="flex" style="flex-shrink:0"><span class="amt ${inc?'green':'rose'}">${inc?'+':'−'}${fmt(t.amount)}</span>
     <button class="iconbtn" data-edit-tx="${t.id}" title="Edit">✏️</button>
     <button class="iconbtn" data-del-tx="${t.id}" title="Delete">🗑️</button></div></div>`;
 }
@@ -551,18 +526,19 @@ function renderTx(){
     if(q&&!(t.note||'').toLowerCase().includes(q)) return false;
     return true; });
   $('tx-list').innerHTML = list.length ? list.map(t=>txRow(t)).join('')
-    : '<div class="empty">No entries yet.<br>Use the mic above or add your first entry.</div>';
+    : '<div class="empty">No entries yet.<br>Add your first entry above.</div>';
 }
 function renderLoans(){
   const list=S.loans.filter(l=>l.kind===loanKind&&l.status===loanFilter);
   $('loan-list-title').textContent=(loanKind==='receive'?'To Receive':'To Pay')+' List';
   $('loan-list').innerHTML = list.length ? list.map(l=>{
     const pend=l.status==='pending';
-    return `<div class="row"><div style="min-width:0;flex:1">
-      <div class="t">${esc(l.name)}</div>
-      <div class="s">${esc(l.note||'')} ${l.note?'·':''} ${esc(l.date)}${pend?'':' · Settled '+esc(l.settledDate||'')}</div></div>
-      <div class="flex"><span style="font-weight:800;${pend?'':'text-decoration:line-through'}" class="${loanKind==='receive'?'amber':'rose'}">${fmt(l.amount)}</span>
-      ${pend?`<button class="btn btn-p btn-sm" data-settle="${l.id}">${loanKind==='receive'?'Mark Received':'Mark Paid'}</button>`:''}
+    return `<div class="row loanrow">
+      <div class="loan-top"><div class="t">${esc(l.name)}</div>
+      <span class="amt ${loanKind==='receive'?'amber':'rose'}" style="${pend?'':'text-decoration:line-through'}">${fmt(l.amount)}</span></div>
+      <div class="s">${l.note?esc(l.note)+' · ':''}${esc(l.date)}${pend?'':' · Settled '+esc(l.settledDate||'')}</div>
+      <div class="loan-actions">
+      ${pend?`<button class="btn btn-p" data-settle="${l.id}">${loanKind==='receive'?'Mark Received':'Mark Paid'}</button>`:''}
       <button class="iconbtn" data-edit-loan="${l.id}" title="Edit">✏️</button>
       <button class="iconbtn" data-del-loan="${l.id}" title="Delete">🗑️</button></div></div>`;
   }).join('') : `<div class="empty">${loanFilter==='pending'?'Nothing pending here.':'Nothing settled yet.'}</div>`;
@@ -613,7 +589,7 @@ function renderEventDetail(){
       }).join(''):''}
     </div>
     <div class="card" style="margin-top:16px"><h2 class="sec">Event Entries</h2>
-      ${entries.length?entries.map(x=>txRow(x,false)).join(''):'<div class="empty">No entries in this event yet. Add an expense and select this event, or say it in voice entry.</div>'}
+      ${entries.length?entries.map(x=>txRow(x,false)).join(''):'<div class="empty">No entries in this event yet. Add an expense and select this event.</div>'}
     </div>`;
   $('ev-back').onclick=()=>{ openEventId=null; renderEvents(); };
   $('ev-toggle').onclick=async()=>{ await updateDoc(docRef('events',e.id),{status:e.status==='closed'?'open':'closed'});
@@ -982,142 +958,23 @@ $('input-import').onchange=e=>{
   r.readAsText(f); e.target.value='';
 };
 
-/* ---------- VOICE / QUICK COMMAND ---------- */
-const NUMWORDS={aik:1,ek:1,do:2,teen:3,tin:3,char:4,chaar:4,paanch:5,panch:5,chhe:6,chay:6,saat:7,sat:7,
-  aath:8,nau:9,no:9,das:10,gyarah:11,barah:12,terah:13,chaudah:14,pandrah:15,solah:16,satrah:17,
-  atharah:18,unnees:19,bees:20,tees:30,chaalees:40,pachaas:50,pachas:50,saath:60,sattar:70,assi:80,nabbay:90,nawway:90,
-  sau:100,so:100,hazaar:1000,hazar:1000,lakh:100000,crore:10000000,karor:10000000,
-  one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twenty:20,thirty:30,
-  forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100,thousand:1000};
-function parseAmount(text){
-  const norm=text.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
-                 .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g,'');
-  const digit=norm.match(/(\d+(?:\.\d+)?)\s*(hazaar|hazar|lakh|thousand|k)?/i);
-  if(digit){ let v=parseFloat(digit[1]);
-    const mult={hazaar:1000,hazar:1000,lakh:100000,thousand:1000,k:1000}[(digit[2]||'').toLowerCase()];
-    if(mult&&v<1000) v*=mult;
-    return {amount:v, rest:norm.replace(digit[0],' ')}; }
-  const words=norm.toLowerCase().split(/\s+/);
-  let total=0,current=0,found=false; const used=new Set();
-  words.forEach((w,i)=>{
-    if(w==='dhai'){ current+=2.5; found=true; used.add(i); }
-    else if(w==='dedh'){ current+=1.5; found=true; used.add(i); }
-    else if(w==='aadha'||w==='adha'){ current+=0.5; found=true; used.add(i); }
-    else if(NUMWORDS[w]!==undefined){ const v=NUMWORDS[w]; found=true; used.add(i);
-      if(v>=100){ current=(current||1)*v; if(v>=1000){ total+=current; current=0; } }
-      else current+=v; }
+/* ---------- KEYBOARD: keep focused field visible ---------- */
+function scrollFieldIntoView(el){
+  if(!el||el.type==='checkbox'||el.type==='file') return;
+  setTimeout(()=>{ try{ el.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} },320);
+}
+document.addEventListener('focusin',e=>{
+  const el=e.target;
+  if(el&&(el.tagName==='INPUT'||el.tagName==='SELECT'||el.tagName==='TEXTAREA')) scrollFieldIntoView(el);
+});
+if(window.visualViewport){
+  let lastH=window.visualViewport.height;
+  window.visualViewport.addEventListener('resize',()=>{
+    const h=window.visualViewport.height;
+    if(h<lastH-80) scrollFieldIntoView(document.activeElement); // keyboard opened
+    lastH=h;
   });
-  if(!found) return null;
-  return { amount:total+current, rest:words.filter((_,i)=>!used.has(i)).join(' ') };
 }
-function guessCategory(t){ t=t.toLowerCase();
-  if(/chai|tea|coffee|roti|naan|biryani|burger|pizza|food|khana|dinner|lunch|breakfast|nashta|doodh|milk|grocery|snack|drink/.test(t)) return 'Food';
-  if(/petrol|fuel|diesel|bike|car|uber|indrive|careem|bus|metro|rickshaw|fare|travel|taxi|parking/.test(t)) return 'Transport';
-  if(/bill|bijli|electricity|gas|internet|wifi|package|load|rent|kiraya|recharge|hostel/.test(t)) return 'Bills';
-  if(/shirt|shoes|kapray|clothes|shopping|daraz|charger|watch|bag|gift/.test(t)) return 'Shopping';
-  if(/medicine|dawai|doctor|hospital|clinic|pharmacy|tablet|health|gym/.test(t)) return 'Health';
-  return 'Other'; }
-function matchEvent(text){
-  const t=text.toLowerCase();
-  for(const e of S.events){ if(e.status==='closed') continue;
-    const name=e.name.toLowerCase();
-    const keys=[name,...name.split(/\s+/)];
-    if(/shadi|shaadi|wedding/.test(t)&&/wedding|shadi|shaadi/.test(name)) return e;
-    if(/trip|sair|tour/.test(t)&&/trip|tour|sair/.test(name)) return e;
-    for(const k of keys) if(k.length>=3&&t.includes(k)) return e;
-  }
-  return null;
-}
-function parseCommand(raw){
-  const text=raw.trim(); if(!text) return null;
-  const parsed=parseAmount(text);
-  if(!parsed||!parsed.amount||parsed.amount<=0) return null;
-  const lower=text.toLowerCase(), amount=parsed.amount;
-  const ev=matchEvent(text);
-  const isReceive=/(lene|lena|owes|owe me|receivable)/i.test(lower)&&!/dene|dena/.test(lower);
-  const isPay=/(dene|dena|\bi owe\b|payable)/i.test(lower);
-  if(isReceive||isPay||/udhar|udhaar/.test(lower)){
-    let name='';
-    const m1=text.match(/^([a-zA-Z]+)\s+(?:se|say|sy|ko|owes|owe)/i);
-    const m2=text.match(/(?:udhar|udhaar|to|from)\s+([a-zA-Z]+)/i);
-    if(m1&&!/udhar|udhaar|main|mein|i/i.test(m1[1])) name=m1[1];
-    else if(m2&&!/udhar|udhaar|lene|dene|hain|hai/i.test(m2[1])) name=m2[1];
-    else { const clean=parsed.rest.replace(/\b(udhar|udhaar|lene|lena|dene|dena|hain|hai|se|say|sy|ko|owes|owe|to|from|rs|rupees|rupay|rupaye)\b/gi,' ').replace(/\s+/g,' ').trim();
-      name=clean.split(' ')[0]||'Friend'; }
-    name=name.charAt(0).toUpperCase()+name.slice(1);
-    return { kind:isPay?'pay':'receive', name, amount, note:text };
-  }
-  const isIncome=/(income|salary|tankhwah|tankha|earned|received|bonus|profit|freelance|aayi|aaye|mila|mili)/i.test(lower);
-  let note=parsed.rest.replace(/\b(rs|rupees|rupay|rupaye|spent|on|for|income|salary|tankhwah|tankha|earned|received|aayi|aaye)\b/gi,' ')
-    .replace(/\s+/g,' ').trim();
-  if(ev) note=note.replace(new RegExp(ev.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'ig'),'').replace(/\b(shadi|shaadi|wedding|trip|tour)\b/gi,'').replace(/\s+/g,' ').trim();
-  if(isIncome) return { kind:'income', amount, note:note||'Income', eventId:ev?ev.id:'', eventName:ev?ev.name:'' };
-  return { kind:'expense', amount, note:note||'Expense', category:guessCategory(note||text),
-           eventId:ev?ev.id:'', eventName:ev?ev.name:'' };
-}
-let pendingCmd=null;
-function askConfirm(cmd){
-  pendingCmd=cmd;
-  const lines=[];
-  if(cmd.kind==='receive') lines.push(`<b>To Receive</b> — ${esc(cmd.name)} owes you <b>${fmt(cmd.amount)}</b>`);
-  else if(cmd.kind==='pay') lines.push(`<b>To Pay</b> — you owe ${esc(cmd.name)} <b>${fmt(cmd.amount)}</b>`);
-  else if(cmd.kind==='income') lines.push(`<b>Income</b> — <b>+${fmt(cmd.amount)}</b> (${esc(cmd.note)})`);
-  else lines.push(`<b>Expense</b> — <b>−${fmt(cmd.amount)}</b> (${esc(cmd.note)}, ${(CATS[cmd.category]||CATS.Other)[0]})`);
-  if(cmd.eventName) lines.push(`Event: <b>${esc(cmd.eventName)}</b>`);
-  lines.push('<span style="color:#64748b;font-size:12px">Check the amount and direction before saving.</span>');
-  $('confirm-body').innerHTML=lines.join('<br>');
-  $('modal-confirm').classList.remove('hidden');
-}
-$('confirm-cancel').onclick=()=>{ pendingCmd=null; $('modal-confirm').classList.add('hidden'); };
-$('confirm-ok').onclick=async()=>{
-  const cmd=pendingCmd; pendingCmd=null; $('modal-confirm').classList.add('hidden');
-  if(!cmd) return;
-  try{
-    if(cmd.kind==='receive'||cmd.kind==='pay'){
-      await addDoc(col('loans'),{kind:cmd.kind,name:cmd.name,amount:cmd.amount,note:cmd.note,
-        date:todayISO(),status:'pending',cashMoved:false,createdAtMs:Date.now()});
-      toast((cmd.kind==='receive'?'To Receive: ':'To Pay: ')+cmd.name+' '+fmt(cmd.amount));
-    } else {
-      await addDoc(col('transactions'),{type:cmd.kind,amount:cmd.amount,note:cmd.note,
-        category:cmd.kind==='income'?'Income':cmd.category,eventId:cmd.eventId||'',
-        date:todayISO(),createdAtMs:Date.now()});
-      toast(cmd.kind==='income'?'Income saved: +'+fmt(cmd.amount):'Expense saved: −'+fmt(cmd.amount));
-    }
-    $('quick-input').value='';
-  }catch(ex){ toast('Save failed: '+ex.message,'err'); }
-};
-function runQuick(){
-  const cmd=parseCommand($('quick-input').value);
-  if(!cmd){ toast('Could not understand. Try "500 petrol" or "Ali se do hazaar lene hain".','warn'); return; }
-  askConfirm(cmd);
-}
-$('btn-quick').onclick=runQuick;
-$('quick-input').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); runQuick(); } };
-document.querySelectorAll('.sample').forEach(b=>b.onclick=()=>{ $('quick-input').value=b.dataset.cmd; runQuick(); });
-
-let recognition=null, listening=false;
-$('btn-mic').onclick=()=>{
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){ toast('Voice is not supported in this browser. Type in the box instead.','warn');
-    $('quick-input').focus(); return; }
-  if(listening){ try{recognition.stop();}catch(e){} return; }
-  recognition=new SR();
-  recognition.lang=$('voice-lang').value;
-  recognition.interimResults=true; recognition.maxAlternatives=1;
-  const status=$('voice-status');
-  recognition.onstart=()=>{ listening=true; $('btn-mic').classList.add('listening');
-    status.classList.remove('hidden'); status.textContent='🎤 Listening... say your entry'; };
-  recognition.onresult=e=>{
-    const transcript=[...e.results].map(r=>r[0].transcript).join(' ');
-    $('quick-input').value=transcript;
-    status.textContent='Heard: "'+transcript+'"';
-    if(e.results[e.results.length-1].isFinal) setTimeout(()=>{ try{recognition.stop();}catch(x){} runQuick(); },300);
-  };
-  recognition.onerror=()=>{ toast('Mic blocked or unavailable. Type your entry instead.','warn'); };
-  recognition.onend=()=>{ listening=false; $('btn-mic').classList.remove('listening');
-    setTimeout(()=>status.classList.add('hidden'),1200); };
-  try{ recognition.start(); }catch(e){ toast('Could not start voice. Type instead.','warn'); }
-};
 
 /* ---------- INIT ---------- */
 $('tx-date').value=todayISO(); $('loan-date').value=todayISO();
