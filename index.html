@@ -146,7 +146,8 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
   <div id="bill-reminders"></div>
 
   <section class="grid kpis mb">
-    <div class="card kpi hero"><div class="lbl">Balance</div><div class="val" id="k-balance">Rs. 0</div><div class="sub" id="k-opening">Opening: Rs. 0</div></div>
+    <div class="card kpi hero"><div class="lbl">Balance</div><div class="val" id="k-balance">Rs. 0</div><div class="sub" id="k-opening">Opening: Rs. 0</div>
+    <button id="btn-correct" type="button" style="margin-top:10px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.16);color:#fff;border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">⚖️ Correct Balance</button></div>
     <div class="card kpi"><div class="lbl">To Receive</div><div class="val amber" id="k-receive">Rs. 0</div><div class="sub" id="k-receive-n">0 pending</div></div>
     <div class="card kpi"><div class="lbl">To Pay</div><div class="val rose" id="k-pay">Rs. 0</div><div class="sub" id="k-pay-n">0 pending</div></div>
     <div class="card kpi"><div class="lbl">Net</div><div class="val" id="k-net">Rs. 0</div><div class="sub">Balance + Receive − Pay</div></div>
@@ -298,6 +299,12 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
   <!-- REPORT -->
   <section id="tab-report" class="hidden">
     <div class="card mb">
+      <h2 class="sec">Daily Report</h2>
+      <div id="daily-today"></div>
+      <div id="daily-list" style="margin-top:14px"></div>
+      <small class="note" style="margin-top:10px">Tap any day to see that day's entries. Balance corrections and loan received/paid are not counted as kharcha or income here.</small>
+    </div>
+    <div class="card mb">
       <div class="flex" style="justify-content:space-between;flex-wrap:wrap">
         <h2 class="sec" style="margin:0">Monthly Report</h2>
         <input id="report-month" type="month" style="width:auto">
@@ -329,6 +336,20 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
   <div class="flex" style="justify-content:flex-end">
     <button class="btn btn-g" data-close="modal-balance" type="button">Cancel</button>
     <button class="btn btn-p" id="btn-save-balance" type="button">Save Balance</button>
+  </div>
+</div></div>
+
+<div id="modal-correct" class="modal hidden"><div class="box">
+  <h3 style="margin:0 0 8px">Correct Balance</h3>
+  <p style="font-size:13px;color:#64748b;margin:0 0 16px">If the app balance does not match the money you actually have (cash + bank), enter your actual balance. The difference will be saved as a "Balance correction" entry — it is <b>not</b> counted as kharcha or income in reports.</p>
+  <div class="row" style="margin-bottom:14px"><div><div class="s" style="margin:0">App balance now</div>
+    <div class="t" id="correct-current">Rs. 0</div></div></div>
+  <div class="field"><label class="fl" for="input-actual">Your actual balance now (Rs.)</label>
+  <input id="input-actual" type="number" step="any" placeholder="e.g. 25000" style="font-size:18px;font-weight:700"></div>
+  <div id="correct-preview" class="hidden" style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;font-size:13px;margin-bottom:14px"></div>
+  <div class="flex" style="justify-content:flex-end">
+    <button class="btn btn-g" data-close="modal-correct" type="button">Cancel</button>
+    <button class="btn btn-p" id="btn-save-correction" type="button">Save Correction</button>
   </div>
 </div></div>
 
@@ -380,7 +401,8 @@ const $ = id => document.getElementById(id);
 const CATS = { Food:['Food & Drinks','#f97316','#fff7ed','#c2410c'], Transport:['Fuel & Transport','#3b82f6','#eff6ff','#1d4ed8'],
   Bills:['Bills & Recharge','#8b5cf6','#f5f3ff','#6d28d9'], Shopping:['Shopping','#ec4899','#fdf2f8','#be185d'],
   Health:['Health & Medicine','#10b981','#ecfdf5','#047857'], Other:['Other','#64748b','#f1f5f9','#334155'],
-  Income:['Income','#059669','#ecfdf5','#047857'] };
+  Income:['Income','#059669','#ecfdf5','#047857'],
+  Correction:['Balance Correction','#d97706','#fffbeb','#92400e'] };
 let uid = null, userEmail = '';
 let S = { openingBalance:0, pinHash:null, pinSalt:null, transactions:[], loans:[], events:[], recurring:[] };
 let unsubs = [], pendingWrites = false, fromCache = false;
@@ -470,18 +492,21 @@ window.addEventListener('online',renderSync); window.addEventListener('offline',
 
 /* ---------- TOTALS ---------- */
 function totals(){
-  let income=0, expense=0;
-  for(const t of S.transactions){ if(t.type==='income') income+=+t.amount||0; else expense+=+t.amount||0; }
+  let income=0, expense=0, corrections=0;
+  for(const t of S.transactions){
+    if(t.type==='income') income+=+t.amount||0;
+    else if(t.type==='correction') corrections+=+t.amount||0;
+    else expense+=+t.amount||0; }
   let receive=0, receiveN=0, pay=0, payN=0, cashAdj=0;
   for(const l of S.loans){ if(l.status!=='pending') continue;
     if(l.kind==='receive'){ receive+=+l.amount||0; receiveN++; if(l.cashMoved) cashAdj-=(+l.amount||0); }
     else { pay+=+l.amount||0; payN++; if(l.cashMoved) cashAdj+=(+l.amount||0); } }
-  const balance = S.openingBalance + income - expense + cashAdj;
-  return { income, expense, receive, receiveN, pay, payN, balance, net: balance + receive - pay };
+  const balance = S.openingBalance + income - expense + corrections + cashAdj;
+  return { income, expense, corrections, receive, receiveN, pay, payN, balance, net: balance + receive - pay };
 }
 function eventTotals(evId){
   let spent=0, income=0, n=0; const byCat={};
-  for(const t of S.transactions){ if(t.eventId!==evId) continue; n++;
+  for(const t of S.transactions){ if(t.eventId!==evId||t.type==='correction') continue; n++;
     if(t.type==='income') income+=+t.amount||0;
     else { spent+=+t.amount||0; byCat[t.category||'Other']=(byCat[t.category||'Other']||0)+(+t.amount||0); } }
   return { spent, income, net: income-spent, n, byCat };
@@ -489,7 +514,7 @@ function eventTotals(evId){
 
 /* ---------- RENDER ---------- */
 function renderAll(){ if(!uid) return; renderKPIs(); renderEventOptions(); renderTx(); renderLoans();
-  renderEvents(); renderRecurring(); renderReport(); renderBillReminders(); renderPinSettings(); }
+  renderEvents(); renderRecurring(); renderReport(); renderDaily(); renderBillReminders(); renderPinSettings(); }
 function renderKPIs(){ const t=totals();
   $('k-balance').textContent=fmt(t.balance);
   $('k-opening').textContent='Opening: '+fmt(S.openingBalance);
@@ -508,21 +533,21 @@ function renderEventOptions(){
   $('tx-event').value=cur;
 }
 function txRow(t, showEvent=true){
-  const inc=t.type==='income';
+  const inc=t.type==='income', corr=t.type==='correction';
   return `<div class="row"><div style="min-width:0;flex:1">
     <div class="t">${esc(t.note)}</div>
-    <div class="flex" style="gap:6px;flex-wrap:wrap;margin-top:4px">${chip(inc?'Income':(t.category||'Other'))}
+    <div class="flex" style="gap:6px;flex-wrap:wrap;margin-top:4px">${chip(corr?'Correction':inc?'Income':(t.category||'Other'))}
     ${showEvent&&t.eventId?`<span class="chip" style="background:#fef3c7;color:#92400e">🎉 ${esc(eventName(t.eventId))}</span>`:''}
     <span class="s" style="margin:0">${esc(t.date)}</span></div></div>
-    <div class="flex" style="flex-shrink:0"><span class="amt ${inc?'green':'rose'}">${inc?'+':'−'}${fmt(t.amount)}</span>
-    <button class="iconbtn" data-edit-tx="${t.id}" title="Edit">✏️</button>
+    <div class="flex" style="flex-shrink:0"><span class="amt ${corr?'amber':inc?'green':'rose'}">${corr?((+t.amount>=0)?'+':'−'):inc?'+':'−'}${fmt(Math.abs(+t.amount||0))}</span>
+    ${corr?'':`<button class="iconbtn" data-edit-tx="${t.id}" title="Edit">✏️</button>`}
     <button class="iconbtn" data-del-tx="${t.id}" title="Delete">🗑️</button></div></div>`;
 }
 function renderTx(){
   const q=$('tx-search').value.trim().toLowerCase(), f=$('tx-filter').value;
   const list=S.transactions.filter(t=>{
     if(f==='INCOME'&&t.type!=='income') return false;
-    if(f!=='ALL'&&f!=='INCOME'&&(t.type==='income'||t.category!==f)) return false;
+    if(f!=='ALL'&&f!=='INCOME'&&(t.type!=='expense'||t.category!==f)) return false;
     if(q&&!(t.note||'').toLowerCase().includes(q)) return false;
     return true; });
   $('tx-list').innerHTML = list.length ? list.map(t=>txRow(t)).join('')
@@ -652,13 +677,13 @@ function renderReport(){
   const mk=$('report-month').value||monthKey();
   const inMonth=t=>(t.date||'').startsWith(mk);
   let income=0,expense=0; const byCat={};
-  for(const t of S.transactions){ if(!inMonth(t)) continue;
+  for(const t of S.transactions){ if(!inMonth(t)||t.type==='correction'||t.loanSettlement) continue;
     if(t.type==='income') income+=+t.amount||0;
     else { expense+=+t.amount||0; byCat[t.category||'Other']=(byCat[t.category||'Other']||0)+(+t.amount||0); } }
   const [y,m]=mk.split('-').map(Number);
   const prevMk=monthKey(new Date(y,m-2,1));
   let prevExpense=0;
-  for(const t of S.transactions) if(t.type!=='income'&&(t.date||'').startsWith(prevMk)) prevExpense+=+t.amount||0;
+  for(const t of S.transactions) if(t.type==='expense'&&!t.loanSettlement&&(t.date||'').startsWith(prevMk)) prevExpense+=+t.amount||0;
   $('r-income').textContent=fmt(income); $('r-expense').textContent=fmt(expense);
   $('r-net').textContent=fmt(income-expense);
   if(prevExpense===0) $('r-compare').textContent='No expenses last month';
@@ -690,6 +715,88 @@ function drawChart(cats,total){
   ctx.fillText(fmt(total),130,126);
   ctx.fillStyle='#64748b'; ctx.font='500 11px Inter'; ctx.fillText('total spent',130,144);
 }
+
+
+/* ---------- DAILY REPORT ---------- */
+let openDay=null;
+function dailyData(){
+  const days={};
+  for(const t of S.transactions){
+    if(t.type==='correction'||t.loanSettlement) continue;
+    if(t.type!=='income'&&t.type!=='expense') continue;
+    const d=t.date||''; if(!d) continue;
+    if(!days[d]) days[d]={date:d,spent:0,income:0,n:0,entries:[]};
+    if(t.type==='income') days[d].income+=+t.amount||0; else days[d].spent+=+t.amount||0;
+    days[d].n++; days[d].entries.push(t);
+  }
+  return Object.values(days).sort((a,b)=>b.date.localeCompare(a.date));
+}
+function dayLabel(iso){
+  const t=todayISO();
+  const y=new Date(); y.setDate(y.getDate()-1);
+  const yISO=new Date(y.getTime()-y.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const nice=new Date(iso+'T00:00:00').toLocaleDateString('en-PK',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  if(iso===t) return 'Today · '+nice;
+  if(iso===yISO) return 'Yesterday · '+nice;
+  return nice;
+}
+function renderDaily(){
+  const el=$('daily-today'); if(!el) return;
+  const days=dailyData(), t=todayISO();
+  const today=days.find(d=>d.date===t)||{spent:0,income:0,n:0};
+  el.innerHTML=`<div style="background:linear-gradient(135deg,#059669,#0f766e);color:#fff;border-radius:14px;padding:16px">
+    <div style="font-size:12px;color:#d1fae5;font-weight:600">Today — ${dayLabel(t).replace('Today · ','')}</div>
+    <div style="font-size:24px;font-weight:800;margin-top:4px">${fmt(today.spent)} <span style="font-size:13px;font-weight:600;color:#d1fae5">spent today</span></div>
+    <div style="font-size:12px;color:#d1fae5;margin-top:4px">Income ${fmt(today.income)} · Net ${fmt(today.income-today.spent)} · ${today.n} ${today.n===1?'entry':'entries'}</div></div>`;
+  const past=days.slice(0,30);
+  $('daily-list').innerHTML = past.length ? past.map(d=>{
+    const open=openDay===d.date;
+    return `<div class="row" style="flex-direction:column;align-items:stretch;gap:0;cursor:pointer" data-day="${d.date}">
+      <div class="loan-top"><div class="t" style="font-size:14px">${dayLabel(d.date)}</div>
+      <span class="amt rose">−${fmt(d.spent)}</span></div>
+      <div class="s">Spent ${fmt(d.spent)} · Income ${fmt(d.income)} · Net ${fmt(d.income-d.spent)} · ${d.n} ${d.n===1?'entry':'entries'} ${open?'▾':'▸'}</div>
+      ${open?`<div style="margin-top:10px;cursor:default">${d.entries.map(x=>txRow(x)).join('')}</div>`:''}
+    </div>`;
+  }).join('') : '<div class="empty">No daily kharcha yet. Add an expense and it will show here day by day.</div>';
+}
+document.addEventListener('click', e=>{
+  const row=e.target.closest('[data-day]');
+  if(!row||e.target.closest('button')) return;
+  openDay = openDay===row.dataset.day ? null : row.dataset.day;
+  renderDaily();
+});
+
+/* ---------- BALANCE CORRECTION ---------- */
+function correctionDiff(actual){ return Math.round((actual - totals().balance)*100)/100; }
+function updateCorrectionPreview(){
+  const v=parseFloat($('input-actual').value), box=$('correct-preview');
+  if(!Number.isFinite(v)){ box.classList.add('hidden'); return; }
+  const cur=totals().balance, diff=correctionDiff(v);
+  box.classList.remove('hidden');
+  box.innerHTML = diff===0
+    ? '✅ Your balance already matches. No correction needed.'
+    : `App balance <b>${fmt(cur)}</b> → Actual <b>${fmt(v)}</b><br>Correction entry: <b class="${diff>0?'green':'rose'}">${diff>0?'+':'−'}${fmt(Math.abs(diff))}</b> (not counted as kharcha/income)`;
+}
+$('btn-correct').onclick=()=>{
+  $('correct-current').textContent=fmt(totals().balance);
+  $('input-actual').value=''; $('correct-preview').classList.add('hidden');
+  $('modal-correct').classList.remove('hidden');
+  setTimeout(()=>$('input-actual').focus(),60);
+};
+$('input-actual').addEventListener('input',updateCorrectionPreview);
+$('btn-save-correction').onclick=async()=>{
+  const v=parseFloat($('input-actual').value);
+  if(!Number.isFinite(v)){ toast('Enter your actual balance first','warn'); return; }
+  const cur=totals().balance, diff=correctionDiff(v);
+  if(diff===0){ toast('Balance already matches — nothing to correct'); $('modal-correct').classList.add('hidden'); return; }
+  if(!confirm(`Correct balance?\n\nApp balance: ${fmt(cur)}\nYour actual balance: ${fmt(v)}\nCorrection: ${diff>0?'+':'−'}${fmt(Math.abs(diff))}\n\nThis is not kharcha or income, reports will not change.`)) return;
+  try{
+    await addDoc(col('transactions'),{ type:'correction', amount:diff, note:'Balance correction',
+      category:'Correction', eventId:'', date:todayISO(), createdAtMs:Date.now() });
+    $('modal-correct').classList.add('hidden');
+    toast('Balance corrected to '+fmt(v));
+  }catch(ex){ toast('Save failed: '+ex.message,'err'); }
+};
 
 /* ---------- TABS ---------- */
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
@@ -783,7 +890,7 @@ document.addEventListener('click', async e=>{
       const txRef=doc(col('transactions'));
       batch.set(txRef,{ type:l.kind==='receive'?'income':'expense', amount:+l.amount,
         note:(l.kind==='receive'?'Received from ':'Paid to ')+l.name,
-        category:l.kind==='receive'?'Income':'Other', eventId:'', date:todayISO(), createdAtMs:Date.now() });
+        category:l.kind==='receive'?'Income':'Other', eventId:'', date:todayISO(), createdAtMs:Date.now(), loanSettlement:true, loanId:l.id });
     }
     await batch.commit();
     toast(l.kind==='receive'?'Received: '+l.name+' '+fmt(l.amount):'Paid: '+l.name+' '+fmt(l.amount)); }
