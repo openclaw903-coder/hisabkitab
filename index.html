@@ -299,10 +299,14 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
   <!-- REPORT -->
   <section id="tab-report" class="hidden">
     <div class="card mb">
-      <h2 class="sec">Daily Report</h2>
-      <div id="daily-today"></div>
+      <div class="flex" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <h2 class="sec" style="margin:0">Daily Report</h2>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#475569">📅 Select a day
+          <input id="daily-date" type="date" style="width:auto"></label>
+      </div>
+      <div id="daily-selected" style="margin-top:14px"></div>
       <div id="daily-list" style="margin-top:14px"></div>
-      <small class="note" style="margin-top:10px">Tap any day to see that day's entries. Balance corrections and loan received/paid are not counted as kharcha or income here.</small>
+      <small class="note" style="margin-top:10px">Pick a day from the calendar, or tap any day below to see that day's entries. Balance corrections and loan received/paid are not counted as kharcha or income here.</small>
     </div>
     <div class="card mb">
       <div class="flex" style="justify-content:space-between;flex-wrap:wrap">
@@ -718,7 +722,7 @@ function drawChart(cats,total){
 
 
 /* ---------- DAILY REPORT ---------- */
-let openDay=null;
+let openDay=null, selectedDay=null;
 function dailyData(){
   const days={};
   for(const t of S.transactions){
@@ -741,17 +745,21 @@ function dayLabel(iso){
   return nice;
 }
 function renderDaily(){
-  const el=$('daily-today'); if(!el) return;
+  const el=$('daily-selected'); if(!el) return;
   const days=dailyData(), t=todayISO();
-  const today=days.find(d=>d.date===t)||{spent:0,income:0,n:0};
+  if(!selectedDay||selectedDay>t) selectedDay=t;
+  const picker=$('daily-date');
+  if(picker){ picker.max=t; if(picker.value!==selectedDay) picker.value=selectedDay; }
+  const sel=days.find(d=>d.date===selectedDay)||{date:selectedDay,spent:0,income:0,n:0,entries:[]};
   el.innerHTML=`<div style="background:linear-gradient(135deg,#059669,#0f766e);color:#fff;border-radius:14px;padding:16px">
-    <div style="font-size:12px;color:#d1fae5;font-weight:600">Today — ${dayLabel(t).replace('Today · ','')}</div>
-    <div style="font-size:24px;font-weight:800;margin-top:4px">${fmt(today.spent)} <span style="font-size:13px;font-weight:600;color:#d1fae5">spent today</span></div>
-    <div style="font-size:12px;color:#d1fae5;margin-top:4px">Income ${fmt(today.income)} · Net ${fmt(today.income-today.spent)} · ${today.n} ${today.n===1?'entry':'entries'}</div></div>`;
+    <div style="font-size:12px;color:#d1fae5;font-weight:600">${dayLabel(sel.date)}</div>
+    <div style="font-size:24px;font-weight:800;margin-top:4px">${fmt(sel.spent)} <span style="font-size:13px;font-weight:600;color:#d1fae5">${sel.date===t?'spent today':'spent'}</span></div>
+    <div style="font-size:12px;color:#d1fae5;margin-top:4px">Income ${fmt(sel.income)} · Net ${fmt(sel.income-sel.spent)} · ${sel.n} ${sel.n===1?'entry':'entries'}</div></div>
+    <div style="margin-top:10px">${sel.entries.length?sel.entries.map(x=>txRow(x)).join(''):'<div class="empty">No entries on this day.</div>'}</div>`;
   const past=days.slice(0,30);
   $('daily-list').innerHTML = past.length ? past.map(d=>{
     const open=openDay===d.date;
-    return `<div class="row" style="flex-direction:column;align-items:stretch;gap:0;cursor:pointer" data-day="${d.date}">
+    return `<div class="row" style="flex-direction:column;align-items:stretch;gap:0;cursor:pointer${d.date===selectedDay?';border-color:#059669;box-shadow:0 0 0 2px rgba(5,150,105,.18)':''}" data-day="${d.date}">
       <div class="loan-top"><div class="t" style="font-size:14px">${dayLabel(d.date)}</div>
       <span class="amt rose">−${fmt(d.spent)}</span></div>
       <div class="s">Spent ${fmt(d.spent)} · Income ${fmt(d.income)} · Net ${fmt(d.income-d.spent)} · ${d.n} ${d.n===1?'entry':'entries'} ${open?'▾':'▸'}</div>
@@ -762,7 +770,14 @@ function renderDaily(){
 document.addEventListener('click', e=>{
   const row=e.target.closest('[data-day]');
   if(!row||e.target.closest('button')) return;
+  selectedDay=row.dataset.day;
   openDay = openDay===row.dataset.day ? null : row.dataset.day;
+  renderDaily();
+});
+$('daily-date').addEventListener('change', e=>{
+  selectedDay=e.target.value||todayISO();
+  if(selectedDay>todayISO()) selectedDay=todayISO();
+  openDay=null;
   renderDaily();
 });
 
@@ -1087,6 +1102,7 @@ if(window.visualViewport){
 $('tx-date').value=todayISO(); $('loan-date').value=todayISO();
 $('report-month').value=monthKey();
 $('report-month').onchange=renderReport;
+$('daily-date').value=todayISO(); $('daily-date').max=todayISO();
 setTxType('expense'); setLoanKind('receive'); setRecKind('fixed'); renderSync();
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

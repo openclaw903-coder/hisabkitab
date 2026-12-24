@@ -1,6 +1,6 @@
 // HisabKitab service worker: cache the app shell so it opens offline.
 // Data itself lives in Firestore with offline persistence; this only caches files.
-const CACHE = 'hisabkitab-shell-v3';
+const CACHE = 'hisabkitab-shell-v4';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './icon-maskable.svg'];
 
 self.addEventListener('install', event => {
