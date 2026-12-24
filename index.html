@@ -448,6 +448,7 @@ let uid = null, userEmail = '';
 let S = { openingBalance:0, pinHash:null, pinSalt:null, transactions:[], loans:[], events:[], recurring:[] };
 let unsubs = [], pendingWrites = false, fromCache = false;
 let txType='expense', editTxId=null, loanKind='receive', loanFilter='pending', editLoanId=null, recKind='fixed', openEventId=null;
+let activeTab='expenses', txLimit=50;
 let pinUnlocked = sessionStorage.getItem('hk_pin_ok')==='1';
 
 const todayISO = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
@@ -504,7 +505,7 @@ function subscribe(){
   unsubs.push(onSnapshot(userDoc(), {includeMetadataChanges:true}, snap=>{
     track(snap); const d=snap.data()||{};
     S.openingBalance=Number(d.openingBalance)||0; S.pinHash=d.pinHash||null; S.pinSalt=d.pinSalt||null;
-    gate(); renderAll();
+    gate(); scheduleRender();
   }, err=>toast('Data error: '+err.message,'err')));
   for(const name of ['transactions','loans','events','recurring']){
     unsubs.push(onSnapshot(col(name), {includeMetadataChanges:true}, snap=>{
@@ -513,7 +514,7 @@ function subscribe(){
       S.transactions.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAtMs||0)-(a.createdAtMs||0));
       S.loans.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
       S.events.sort((a,b)=>(b.createdAtMs||0)-(a.createdAtMs||0));
-      gate(); renderAll(); applyRecurring();
+      gate(); scheduleRender(); applyRecurring();
     }, err=>toast('Data error: '+err.message,'err')));
   }
 }
@@ -554,8 +555,21 @@ function eventTotals(evId){
 }
 
 /* ---------- RENDER ---------- */
-function renderAll(){ if(!uid) return; renderKPIs(); renderEventOptions(); renderTx(); renderLoans();
-  renderEvents(); renderRecurring(); renderReport(); renderDaily(); renderBillReminders(); renderPinSettings(); }
+let renderTimer=null;
+function scheduleRender(){ // many snapshots fire per save; render once, not 5 times
+  if(renderTimer) return;
+  renderTimer=setTimeout(()=>{ renderTimer=null; renderAll(); },30); }
+function renderAll(){ if(!uid) return;
+  renderKPIs(); renderEventOptions(); renderBillReminders();
+  // Only the visible tab is rebuilt; hidden tabs render when opened.
+  if(activeTab==='expenses') renderTx();
+  else if(activeTab==='loans') renderLoans();
+  else if(activeTab==='events') renderEvents();
+  else if(activeTab==='recurring') renderRecurring();
+  else if(activeTab==='report'){ renderReport(); renderDaily(); }
+}
+function bgWrite(promise){ // Firestore cache saves locally at once; do not wait for server ack
+  promise.catch(ex=>toast('Save failed: '+ex.message,'err')); }
 function renderKPIs(){ const t=totals();
   $('k-balance').textContent=fmt(t.balance);
   $('k-opening').textContent='Opening: '+fmt(S.openingBalance);
@@ -592,7 +606,9 @@ function renderTx(){
     if(f!=='ALL'&&f!=='INCOME'&&(t.type!=='expense'||t.category!==f)) return false;
     if(q&&!(t.note||'').toLowerCase().includes(q)) return false;
     return true; });
-  $('tx-list').innerHTML = list.length ? list.map(t=>txRow(t)).join('')
+  $('tx-list').innerHTML = list.length
+    ? list.slice(0,txLimit).map(t=>txRow(t)).join('')
+      + (list.length>txLimit?`<button class="btn btn-g btn-block" type="button" data-tx-more style="margin-top:4px">Show more (${list.length-txLimit} more)</button>`:'')
     : '<div class="empty">No entries yet.<br>Add your first entry above.</div>';
 }
 function renderLoans(){
@@ -845,12 +861,10 @@ $('btn-save-correction').onclick=async()=>{
   const cur=totals().balance, diff=correctionDiff(v);
   if(diff===0){ toast('Balance already matches — nothing to correct'); $('modal-correct').classList.add('hidden'); return; }
   if(!confirm(`Correct balance?\n\nApp balance: ${fmt(cur)}\nYour actual balance: ${fmt(v)}\nCorrection: ${diff>0?'+':'−'}${fmt(Math.abs(diff))}\n\nThis is not kharcha or income, reports will not change.`)) return;
-  try{
-    await addDoc(col('transactions'),{ type:'correction', amount:diff, note:'Balance correction',
-      category:'Correction', eventId:'', date:todayISO(), createdAtMs:Date.now() });
-    $('modal-correct').classList.add('hidden');
-    toast('Balance corrected to '+fmt(v));
-  }catch(ex){ toast('Save failed: '+ex.message,'err'); }
+  bgWrite(addDoc(col('transactions'),{ type:'correction', amount:diff, note:'Balance correction',
+    category:'Correction', eventId:'', date:todayISO(), createdAtMs:Date.now() }));
+  $('modal-correct').classList.add('hidden');
+  toast('Balance corrected to '+fmt(v));
 };
 
 /* ---------- BILL SPLIT ---------- */
@@ -960,15 +974,13 @@ $('btn-save-split').onclick=async()=>{
   names.forEach((n,i)=>batch.set(doc(col('loans')),
     {kind:'receive',name:n,amount:calc.shares[i],note:desc,date,cashMoved:true,
      status:'pending',createdAtMs:now,splitId,splitTotal:total,splitPeople:people}));
-  try{
-    await batch.commit();
-    $('modal-split').classList.add('hidden');
-    toast('Bill split saved. Friends owe you '+fmt(calc.friendsTotal));
-    loanKind='receive'; loanFilter='pending';
-    document.querySelectorAll('.loan-filter').forEach(x=>x.classList.toggle('on',x.dataset.f==='pending'));
-    setLoanKind('receive');
-    document.querySelector('[data-tab="loans"]').click();
-  }catch(ex){ toast('Save failed: '+ex.message,'err'); }
+  bgWrite(batch.commit());
+  $('modal-split').classList.add('hidden');
+  toast('Bill split saved. Friends owe you '+fmt(calc.friendsTotal));
+  loanKind='receive'; loanFilter='pending';
+  document.querySelectorAll('.loan-filter').forEach(x=>x.classList.toggle('on',x.dataset.f==='pending'));
+  setLoanKind('receive');
+  document.querySelector('[data-tab="loans"]').click();
 };
 document.addEventListener('click', async e=>{
   const ds=e.target.closest('[data-del-split]'); if(!ds) return;
@@ -982,16 +994,17 @@ document.addEventListener('click', async e=>{
   const batch=writeBatch(db);
   for(const l of loans) batch.delete(docRef('loans',l.id));
   for(const t of txs) batch.delete(docRef('transactions',t.id));
-  await batch.commit();
+  bgWrite(batch.commit());
   toast('Whole split deleted');
 });
 
 /* ---------- TABS ---------- */
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  activeTab=b.dataset.tab;
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
   for(const id of ['expenses','loans','events','recurring','report'])
     $('tab-'+id).classList.toggle('hidden', id!==b.dataset.tab);
-  if(b.dataset.tab==='report') renderReport();
+  renderAll();
 });
 
 /* ---------- TRANSACTIONS ---------- */
@@ -1008,21 +1021,20 @@ $('tx-form').onsubmit=async e=>{ e.preventDefault();
     category:txType==='income'?'Income':$('tx-category').value, eventId:$('tx-event').value||'',
     date:$('tx-date').value||todayISO() };
   if(!data.amount||data.amount<=0||!data.note) return;
-  try{
-    if(editTxId){ await updateDoc(docRef('transactions',editTxId),data); toast('Entry updated'); }
-    else { await addDoc(col('transactions'),{...data,createdAtMs:Date.now()});
-      toast(txType==='income'?'Income saved: +'+fmt(data.amount):'Expense saved: −'+fmt(data.amount)); }
-    resetTxForm();
-  }catch(ex){ toast('Save failed: '+ex.message,'err'); }
+  if(editTxId){ bgWrite(updateDoc(docRef('transactions',editTxId),data)); toast('Entry updated'); }
+  else { bgWrite(addDoc(col('transactions'),{...data,createdAtMs:Date.now()}));
+    toast(txType==='income'?'Income saved: +'+fmt(data.amount):'Expense saved: −'+fmt(data.amount)); }
+  resetTxForm();
 };
 function resetTxForm(){ editTxId=null; $('tx-form').reset(); $('tx-date').value=todayISO();
   $('tx-form-title').textContent='Add New Entry'; $('tx-submit').textContent='Save Entry';
   $('tx-cancel-edit').classList.add('hidden'); setTxType('expense'); }
 $('tx-cancel-edit').onclick=resetTxForm;
-$('tx-search').oninput=renderTx; $('tx-filter').onchange=renderTx;
+$('tx-search').oninput=()=>{ txLimit=50; renderTx(); }; $('tx-filter').onchange=()=>{ txLimit=50; renderTx(); };
 document.addEventListener('click', async e=>{
+  if(e.target.closest('[data-tx-more]')){ txLimit+=50; renderTx(); return; }
   const del=e.target.closest('[data-del-tx]'), ed=e.target.closest('[data-edit-tx]');
-  if(del){ if(confirm('Delete this entry?')){ await deleteDoc(docRef('transactions',del.dataset.delTx)); toast('Entry deleted'); } }
+  if(del){ if(confirm('Delete this entry?')){ bgWrite(deleteDoc(docRef('transactions',del.dataset.delTx))); toast('Entry deleted'); } }
   if(ed){ const t=S.transactions.find(x=>x.id===ed.dataset.editTx); if(!t) return;
     editTxId=t.id; setTxType(t.type); $('tx-amount').value=t.amount; $('tx-note').value=t.note;
     if(t.type!=='income') $('tx-category').value=t.category||'Other';
@@ -1057,12 +1069,10 @@ $('loan-form').onsubmit=async e=>{ e.preventDefault();
   const data={ kind:loanKind, name:$('loan-name').value.trim(), amount:parseFloat($('loan-amount').value),
     note:$('loan-note').value.trim(), date:$('loan-date').value||todayISO(), cashMoved:$('loan-cash').checked };
   if(!data.name||!data.amount||data.amount<=0) return;
-  try{
-    if(editLoanId){ await updateDoc(docRef('loans',editLoanId),data); toast('Updated'); }
-    else { await addDoc(col('loans'),{...data,status:'pending',createdAtMs:Date.now()});
-      toast((loanKind==='receive'?'To Receive added: ':'To Pay added: ')+data.name+' '+fmt(data.amount)); }
-    resetLoanForm();
-  }catch(ex){ toast('Save failed: '+ex.message,'err'); }
+  if(editLoanId){ bgWrite(updateDoc(docRef('loans',editLoanId),data)); toast('Updated'); }
+  else { bgWrite(addDoc(col('loans'),{...data,status:'pending',createdAtMs:Date.now()}));
+    toast((loanKind==='receive'?'To Receive added: ':'To Pay added: ')+data.name+' '+fmt(data.amount)); }
+  resetLoanForm();
 };
 function resetLoanForm(){ editLoanId=null; $('loan-form').reset(); $('loan-date').value=todayISO();
   $('loan-cancel-edit').classList.add('hidden'); setLoanKind(loanKind); }
@@ -1080,9 +1090,9 @@ document.addEventListener('click', async e=>{
         note:(l.kind==='receive'?'Received from ':'Paid to ')+l.name,
         category:l.kind==='receive'?'Income':'Other', eventId:'', date:todayISO(), createdAtMs:Date.now(), loanSettlement:true, loanId:l.id });
     }
-    await batch.commit();
+    bgWrite(batch.commit());
     toast(l.kind==='receive'?'Received: '+l.name+' '+fmt(l.amount):'Paid: '+l.name+' '+fmt(l.amount)); }
-  if(del){ if(confirm('Delete this record?')){ await deleteDoc(docRef('loans',del.dataset.delLoan)); toast('Deleted'); } }
+  if(del){ if(confirm('Delete this record?')){ bgWrite(deleteDoc(docRef('loans',del.dataset.delLoan))); toast('Deleted'); } }
   if(ed){ const l=S.loans.find(x=>x.id===ed.dataset.editLoan); if(!l) return;
     editLoanId=l.id; setLoanKind(l.kind);
     $('loan-name').value=l.name; $('loan-amount').value=l.amount; $('loan-note').value=l.note||'';
@@ -1098,7 +1108,7 @@ $('event-form').onsubmit=async e=>{ e.preventDefault();
     startDate:$('ev-start').value||'', endDate:$('ev-end').value||'', note:$('ev-note').value.trim(),
     status:'open', createdAtMs:Date.now() };
   if(!data.name) return;
-  await addDoc(col('events'),data); e.target.reset(); toast('Event created: '+data.name);
+  bgWrite(addDoc(col('events'),data)); e.target.reset(); toast('Event created: '+data.name);
 };
 
 /* ---------- RECURRING ---------- */
@@ -1116,16 +1126,16 @@ $('rec-form').onsubmit=async e=>{ e.preventDefault();
     category:$('rec-category').value, day:Math.min(28,Math.max(1,parseInt($('rec-day').value)||1)),
     active:true, lastAppliedMonth:'', lastHandledMonth:'', createdAtMs:Date.now() };
   if(!data.name||(recKind==='fixed'&&data.amount<=0)) return;
-  await addDoc(col('recurring'),data); e.target.reset(); $('rec-day').value=1; setRecKind('fixed');
+  bgWrite(addDoc(col('recurring'),data)); e.target.reset(); $('rec-day').value=1; setRecKind('fixed');
   toast('Monthly item saved'); applyRecurring();
 };
 document.addEventListener('click', async e=>{
   const tog=e.target.closest('[data-rec-toggle]'), del=e.target.closest('[data-rec-del]'),
         conf=e.target.closest('[data-bill-confirm]'), skip=e.target.closest('[data-bill-skip]');
   if(tog){ const r=S.recurring.find(x=>x.id===tog.dataset.recToggle);
-    await updateDoc(docRef('recurring',r.id),{active:r.active===false}); }
+    bgWrite(updateDoc(docRef('recurring',r.id),{active:r.active===false})); }
   if(del){ if(confirm('Delete this monthly item? Past entries will stay.'))
-    await deleteDoc(docRef('recurring',del.dataset.recDel)); }
+    bgWrite(deleteDoc(docRef('recurring',del.dataset.recDel))); }
   if(conf){ const r=S.recurring.find(x=>x.id===conf.dataset.billConfirm);
     const amt=parseFloat($('bill-amt-'+r.id).value);
     if(!amt||amt<=0){ toast('Enter the actual bill amount first','warn'); return; }
@@ -1134,9 +1144,9 @@ document.addEventListener('click', async e=>{
       {type:'expense',amount:amt,note:r.name,category:r.category||'Bills',date:todayISO(),eventId:'',
        createdAtMs:Date.now(),recurringId:r.id},{merge:true});
     batch.update(docRef('recurring',r.id),{lastHandledMonth:mk});
-    await batch.commit(); toast(r.name+' saved: '+fmt(amt)); }
+    bgWrite(batch.commit()); toast(r.name+' saved: '+fmt(amt)); }
   if(skip){ const r=S.recurring.find(x=>x.id===skip.dataset.billSkip);
-    await updateDoc(docRef('recurring',r.id),{lastHandledMonth:monthKey()});
+    bgWrite(updateDoc(docRef('recurring',r.id),{lastHandledMonth:monthKey()}));
     toast(r.name+' skipped for this month'); }
 });
 
@@ -1145,7 +1155,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.c
 $('btn-balance').onclick=()=>{ $('input-opening').value=S.openingBalance; $('modal-balance').classList.remove('hidden'); };
 $('btn-save-balance').onclick=async()=>{
   const v=parseFloat($('input-opening').value);
-  await setDoc(userDoc(),{openingBalance:Number.isFinite(v)?v:0},{merge:true});
+  bgWrite(setDoc(userDoc(),{openingBalance:Number.isFinite(v)?v:0},{merge:true}));
   $('modal-balance').classList.add('hidden'); toast('Opening balance saved'); };
 $('btn-settings').onclick=()=>{ renderPinSettings(); $('modal-settings').classList.remove('hidden'); };
 
