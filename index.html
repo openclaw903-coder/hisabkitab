@@ -146,11 +146,27 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
   <div id="bill-reminders"></div>
 
   <section class="grid kpis mb">
-    <div class="card kpi hero"><div class="lbl">Balance</div><div class="val" id="k-balance">Rs. 0</div><div class="sub" id="k-opening">Opening: Rs. 0</div>
+    <div class="card kpi hero"><div class="lbl">Balance (usable)</div><div class="val" id="k-balance">Rs. 0</div><div class="sub" id="k-opening">Opening: Rs. 0</div>
     <button id="btn-correct" type="button" style="margin-top:10px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.16);color:#fff;border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">⚖️ Correct Balance</button></div>
     <div class="card kpi"><div class="lbl">To Receive</div><div class="val amber" id="k-receive">Rs. 0</div><div class="sub" id="k-receive-n">0 pending</div></div>
     <div class="card kpi"><div class="lbl">To Pay</div><div class="val rose" id="k-pay">Rs. 0</div><div class="sub" id="k-pay-n">0 pending</div></div>
-    <div class="card kpi"><div class="lbl">Net</div><div class="val" id="k-net">Rs. 0</div><div class="sub">Balance + Receive − Pay</div></div>
+    <div class="card kpi"><div class="lbl">Net</div><div class="val" id="k-net">Rs. 0</div><div class="sub">Usable Balance + Receive − Pay</div></div>
+  </section>
+
+  <section class="card mb" style="border-color:#ddd6fe;background:linear-gradient(135deg,#f5f3ff,#fff)">
+    <div class="flex" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div>
+        <div style="font-size:12px;color:#6d28d9;font-weight:700">🏦 Savings Box</div>
+        <div style="font-size:24px;font-weight:800;color:#5b21b6;margin-top:4px" id="k-savings">Rs. 0</div>
+        <div style="font-size:11px;color:#64748b;margin-top:2px" id="k-savings-sub">Saved money is deducted from Balance above — Balance is what you have to live on.</div>
+      </div>
+      <div class="flex" style="flex-wrap:wrap">
+        <button class="btn" type="button" id="btn-savings-add" style="background:#7c3aed;color:#fff">Add to Savings</button>
+        <button class="btn btn-g" type="button" id="btn-savings-withdraw">Withdraw</button>
+        <button class="btn btn-g" type="button" id="btn-savings-history">History</button>
+      </div>
+    </div>
+    <div id="savings-history" class="hidden" style="margin-top:14px"></div>
   </section>
 
 
@@ -348,10 +364,10 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
 
 <div id="modal-correct" class="modal hidden"><div class="box">
   <h3 style="margin:0 0 8px">Correct Balance</h3>
-  <p style="font-size:13px;color:#64748b;margin:0 0 16px">If the app balance does not match the money you actually have (cash + bank), enter your actual balance. The difference will be saved as a "Balance correction" entry — it is <b>not</b> counted as kharcha or income in reports.</p>
+  <p style="font-size:13px;color:#64748b;margin:0 0 16px">If the app balance does not match the usable money you actually have (cash + bank, <b>not</b> counting the Savings Box), enter your actual usable balance. Savings stay untouched. The difference will be saved as a "Balance correction" entry — it is <b>not</b> counted as kharcha or income in reports.</p>
   <div class="row" style="margin-bottom:14px"><div><div class="s" style="margin:0">App balance now</div>
     <div class="t" id="correct-current">Rs. 0</div></div></div>
-  <div class="field"><label class="fl" for="input-actual">Your actual balance now (Rs.)</label>
+  <div class="field"><label class="fl" for="input-actual">Your actual usable balance now (Rs.)</label>
   <input id="input-actual" type="number" step="any" placeholder="e.g. 25000" style="font-size:18px;font-weight:700"></div>
   <div id="correct-preview" class="hidden" style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;font-size:13px;margin-bottom:14px"></div>
   <div class="flex" style="justify-content:flex-end">
@@ -391,6 +407,24 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
   <div class="flex" style="justify-content:flex-end">
     <button class="btn btn-g" data-close="modal-split" type="button">Cancel</button>
     <button class="btn btn-a" id="btn-save-split" type="button">Save Split</button>
+  </div>
+</div></div>
+
+<div id="modal-savings" class="modal hidden"><div class="box">
+  <h3 style="margin:0 0 8px" id="savings-title">Add to Savings</h3>
+  <p style="font-size:13px;color:#64748b;margin:0 0 16px" id="savings-desc">Money moved into the Savings Box is deducted from your usable Balance, so Balance shows what you have to live on. It is <b>not</b> kharcha — reports do not change.</p>
+  <div class="row" style="margin-bottom:14px"><div><div class="s" style="margin:0">Usable Balance now</div>
+    <div class="t" id="savings-usable">Rs. 0</div></div>
+    <div style="text-align:right"><div class="s" style="margin:0">In Savings Box</div>
+    <div class="t" id="savings-current" style="color:#5b21b6">Rs. 0</div></div></div>
+  <div class="field"><label class="fl" for="input-savings-amount">Amount (Rs.)</label>
+  <input id="input-savings-amount" type="number" min="1" step="any" placeholder="e.g. 5000" style="font-size:18px;font-weight:700"></div>
+  <div class="field"><label class="fl" for="input-savings-note">Note (optional)</label>
+  <input id="input-savings-note" type="text" placeholder="e.g. Monthly saving, Eid ke liye"></div>
+  <div id="savings-preview" class="hidden" style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:12px;padding:12px;font-size:13px;margin-bottom:14px"></div>
+  <div class="flex" style="justify-content:flex-end">
+    <button class="btn btn-g" data-close="modal-savings" type="button">Cancel</button>
+    <button class="btn" id="btn-save-savings" type="button" style="background:#7c3aed;color:#fff">Save</button>
   </div>
 </div></div>
 
@@ -443,7 +477,8 @@ const CATS = { Food:['Food & Drinks','#f97316','#fff7ed','#c2410c'], Transport:[
   Bills:['Bills & Recharge','#8b5cf6','#f5f3ff','#6d28d9'], Shopping:['Shopping','#ec4899','#fdf2f8','#be185d'],
   Health:['Health & Medicine','#10b981','#ecfdf5','#047857'], Other:['Other','#64748b','#f1f5f9','#334155'],
   Income:['Income','#059669','#ecfdf5','#047857'],
-  Correction:['Balance Correction','#d97706','#fffbeb','#92400e'] };
+  Correction:['Balance Correction','#d97706','#fffbeb','#92400e'],
+  Savings:['Savings','#7c3aed','#f5f3ff','#5b21b6'] };
 let uid = null, userEmail = '';
 let S = { openingBalance:0, pinHash:null, pinSalt:null, transactions:[], loans:[], events:[], recurring:[] };
 let unsubs = [], pendingWrites = false, fromCache = false;
@@ -534,21 +569,25 @@ window.addEventListener('online',renderSync); window.addEventListener('offline',
 
 /* ---------- TOTALS ---------- */
 function totals(){
-  let income=0, expense=0, corrections=0;
+  let income=0, expense=0, corrections=0, savings=0;
   for(const t of S.transactions){
     if(t.type==='income') income+=+t.amount||0;
     else if(t.type==='correction') corrections+=+t.amount||0;
+    else if(t.type==='savings_in') savings+=+t.amount||0;
+    else if(t.type==='savings_out') savings-=+t.amount||0;
     else expense+=+t.amount||0; }
   let receive=0, receiveN=0, pay=0, payN=0, cashAdj=0;
   for(const l of S.loans){ if(l.status!=='pending') continue;
     if(l.kind==='receive'){ receive+=+l.amount||0; receiveN++; if(l.cashMoved) cashAdj-=(+l.amount||0); }
     else { pay+=+l.amount||0; payN++; if(l.cashMoved) cashAdj+=(+l.amount||0); } }
-  const balance = S.openingBalance + income - expense + corrections + cashAdj;
-  return { income, expense, corrections, receive, receiveN, pay, payN, balance, net: balance + receive - pay };
+  // Balance is USABLE money: savings are deducted at the end and not shown in it.
+  const balance = S.openingBalance + income - expense + corrections + cashAdj - savings;
+  return { income, expense, corrections, savings, receive, receiveN, pay, payN,
+    balance, totalWithSavings: balance + savings, net: balance + receive - pay };
 }
 function eventTotals(evId){
   let spent=0, income=0, n=0; const byCat={};
-  for(const t of S.transactions){ if(t.eventId!==evId||t.type==='correction') continue; n++;
+  for(const t of S.transactions){ if(t.eventId!==evId||t.type==='correction'||t.type==='savings_in'||t.type==='savings_out') continue; n++;
     if(t.type==='income') income+=+t.amount||0;
     else { spent+=+t.amount||0; byCat[t.category||'Other']=(byCat[t.category||'Other']||0)+(+t.amount||0); } }
   return { spent, income, net: income-spent, n, byCat };
@@ -576,6 +615,11 @@ function renderKPIs(){ const t=totals();
   $('k-receive').textContent=fmt(t.receive); $('k-receive-n').textContent=t.receiveN+' pending';
   $('k-pay').textContent=fmt(t.pay); $('k-pay-n').textContent=t.payN+' pending';
   $('k-net').textContent=fmt(t.net);
+  $('k-savings').textContent=fmt(t.savings);
+  $('k-savings-sub').textContent = t.savings>0
+    ? 'Total with savings: '+fmt(t.totalWithSavings)+' · Balance above is only what you have to live on.'
+    : 'Saved money is deducted from Balance above — Balance is what you have to live on.';
+  renderSavingsHistory();
   $('badge-loans').textContent=t.receiveN+t.payN;
 }
 function chip(cat){ const m=CATS[cat]||CATS.Other;
@@ -589,14 +633,15 @@ function renderEventOptions(){
 }
 function txRow(t, showEvent=true){
   const inc=t.type==='income', corr=t.type==='correction';
+  const savIn=t.type==='savings_in', savOut=t.type==='savings_out', sav=savIn||savOut;
   return `<div class="row"><div style="min-width:0;flex:1">
     <div class="t">${esc(t.note)}</div>
-    <div class="flex" style="gap:6px;flex-wrap:wrap;margin-top:4px">${chip(corr?'Correction':inc?'Income':(t.category||'Other'))}
+    <div class="flex" style="gap:6px;flex-wrap:wrap;margin-top:4px">${chip(corr?'Correction':sav?'Savings':inc?'Income':(t.category||'Other'))}
     ${showEvent&&t.eventId?`<span class="chip" style="background:#fef3c7;color:#92400e">🎉 ${esc(eventName(t.eventId))}</span>`:''}
     ${t.splitId?'<span class="chip" style="background:#fffbeb;color:#92400e">🧾 Bill split · your share</span>':''}
     <span class="s" style="margin:0">${esc(t.date)}</span></div></div>
-    <div class="flex" style="flex-shrink:0"><span class="amt ${corr?'amber':inc?'green':'rose'}">${corr?((+t.amount>=0)?'+':'−'):inc?'+':'−'}${fmt(Math.abs(+t.amount||0))}</span>
-    ${corr?'':`<button class="iconbtn" data-edit-tx="${t.id}" title="Edit">✏️</button>`}
+    <div class="flex" style="flex-shrink:0"><span class="amt" style="${sav?'color:#7c3aed':''}"><span class="${corr?'amber':(inc||savOut)?'green':'rose'}" style="${sav?'color:#7c3aed':''}">${corr?((+t.amount>=0)?'+':'−'):(inc||savOut)?'+':'−'}${fmt(Math.abs(+t.amount||0))}</span></span>
+    ${(corr||sav)?'':`<button class="iconbtn" data-edit-tx="${t.id}" title="Edit">✏️</button>`}
     <button class="iconbtn" data-del-tx="${t.id}" title="Delete">🗑️</button></div></div>`;
 }
 function renderTx(){
@@ -611,23 +656,56 @@ function renderTx(){
       + (list.length>txLimit?`<button class="btn btn-g btn-block" type="button" data-tx-more style="margin-top:4px">Show more (${list.length-txLimit} more)</button>`:'')
     : '<div class="empty">No entries yet.<br>Add your first entry above.</div>';
 }
+const loanGroupKey = name => String(name||'').trim().toLowerCase().replace(/\s+/g,' ');
+function groupLoans(list){
+  const groups=[], byKey={};
+  for(const l of list){
+    const key=loanGroupKey(l.name)||'(no name)';
+    if(!byKey[key]){ byKey[key]={key,name:String(l.name||'').trim()||'(no name)',total:0,items:[]}; groups.push(byKey[key]); }
+    byKey[key].total+=+l.amount||0; byKey[key].items.push(l);
+  }
+  return groups;
+}
+let openLoanGroups=new Set();
+function loanRow(l){
+  const pend=l.status==='pending';
+  return `<div class="row loanrow">
+    <div class="loan-top"><div class="t">${esc(l.name)}</div>
+    <span class="amt ${loanKind==='receive'?'amber':'rose'}" style="${pend?'':'text-decoration:line-through'}">${fmt(l.amount)}</span></div>
+    <div class="s">${l.note?esc(l.note)+' · ':''}${esc(l.date)}${pend?'':' · Settled '+esc(l.settledDate||'')}</div>
+    ${l.splitId?'<div><span class="chip" style="background:#fffbeb;color:#92400e">🧾 Bill split</span></div>':''}
+    <div class="loan-actions">
+    ${pend?`<button class="btn btn-p" data-settle="${l.id}">${loanKind==='receive'?'Mark Received':'Mark Paid'}</button>`:''}
+    <button class="iconbtn" data-edit-loan="${l.id}" title="Edit">✏️</button>
+    <button class="iconbtn" data-del-loan="${l.id}" title="Delete">🗑️</button></div>
+    ${l.splitId&&pend?`<button class="btn btn-g btn-sm" data-del-split="${l.splitId}" type="button" style="align-self:flex-start;color:#e11d48">Delete whole split</button>`:''}</div>`;
+}
 function renderLoans(){
   const list=S.loans.filter(l=>l.kind===loanKind&&l.status===loanFilter);
   $('loan-list-title').textContent=(loanKind==='receive'?'To Receive':'To Pay')+' List';
-  $('loan-list').innerHTML = list.length ? list.map(l=>{
-    const pend=l.status==='pending';
-    return `<div class="row loanrow">
-      <div class="loan-top"><div class="t">${esc(l.name)}</div>
-      <span class="amt ${loanKind==='receive'?'amber':'rose'}" style="${pend?'':'text-decoration:line-through'}">${fmt(l.amount)}</span></div>
-      <div class="s">${l.note?esc(l.note)+' · ':''}${esc(l.date)}${pend?'':' · Settled '+esc(l.settledDate||'')}</div>
-      ${l.splitId?'<div><span class="chip" style="background:#fffbeb;color:#92400e">🧾 Bill split</span></div>':''}
-      <div class="loan-actions">
-      ${pend?`<button class="btn btn-p" data-settle="${l.id}">${loanKind==='receive'?'Mark Received':'Mark Paid'}</button>`:''}
-      <button class="iconbtn" data-edit-loan="${l.id}" title="Edit">✏️</button>
-      <button class="iconbtn" data-del-loan="${l.id}" title="Delete">🗑️</button></div>
-      ${l.splitId&&pend?`<button class="btn btn-g btn-sm" data-del-split="${l.splitId}" type="button" style="align-self:flex-start;color:#e11d48">Delete whole split</button>`:''}</div>`;
-  }).join('') : `<div class="empty">${loanFilter==='pending'?'Nothing pending here.':'Nothing settled yet.'}</div>`;
+  if(!list.length){
+    $('loan-list').innerHTML=`<div class="empty">${loanFilter==='pending'?'Nothing pending here.':'Nothing settled yet.'}</div>`;
+    return;
+  }
+  $('loan-list').innerHTML = groupLoans(list).map(g=>{
+    if(g.items.length===1) return loanRow(g.items[0]);
+    const gk=loanKind+'|'+loanFilter+'|'+g.key;
+    const open=openLoanGroups.has(gk);
+    return `<div class="row" style="flex-direction:column;align-items:stretch;gap:0;cursor:pointer;border-color:${loanKind==='receive'?'#fde68a':'#fecdd3'};background:${loanKind==='receive'?'#fffbeb':'#fff1f2'}" data-loan-group="${esc(gk)}">
+      <div class="loan-top"><div class="t">${esc(g.name)}</div>
+      <span class="amt ${loanKind==='receive'?'amber':'rose'}">${fmt(g.total)}</span></div>
+      <div class="s">${g.items.length} entries · Total ${loanFilter==='pending'?(loanKind==='receive'?'to receive':'to pay'):'settled'} ${fmt(g.total)} · Tap to ${open?'hide':'see'} details ${open?'▾':'▸'}</div>
+      ${open?`<div style="margin-top:10px;cursor:default">${g.items.map(loanRow).join('')}</div>`:''}
+    </div>`;
+  }).join('');
 }
+document.addEventListener('click', e=>{
+  const head=e.target.closest('[data-loan-group]');
+  if(!head||e.target.closest('button')) return;
+  const gk=head.dataset.loanGroup;
+  if(openLoanGroups.has(gk)) openLoanGroups.delete(gk); else openLoanGroups.add(gk);
+  renderLoans();
+});
 function renderEvents(){
   if(openEventId){ renderEventDetail(); return; }
   $('event-detail').classList.add('hidden'); $('events-home').classList.remove('hidden');
@@ -737,7 +815,7 @@ function renderReport(){
   const mk=$('report-month').value||monthKey();
   const inMonth=t=>(t.date||'').startsWith(mk);
   let income=0,expense=0; const byCat={};
-  for(const t of S.transactions){ if(!inMonth(t)||t.type==='correction'||t.loanSettlement) continue;
+  for(const t of S.transactions){ if(!inMonth(t)||t.type==='correction'||t.type==='savings_in'||t.type==='savings_out'||t.loanSettlement) continue;
     if(t.type==='income') income+=+t.amount||0;
     else { expense+=+t.amount||0; byCat[t.category||'Other']=(byCat[t.category||'Other']||0)+(+t.amount||0); } }
   const [y,m]=mk.split('-').map(Number);
@@ -865,6 +943,68 @@ $('btn-save-correction').onclick=async()=>{
     category:'Correction', eventId:'', date:todayISO(), createdAtMs:Date.now() }));
   $('modal-correct').classList.add('hidden');
   toast('Balance corrected to '+fmt(v));
+};
+
+/* ---------- SAVINGS BOX ---------- */
+let savingsMode='in', savingsHistoryOpen=false;
+function renderSavingsHistory(){
+  const el=$('savings-history'); if(!el) return;
+  el.classList.toggle('hidden',!savingsHistoryOpen);
+  if(!savingsHistoryOpen) return;
+  const moves=S.transactions.filter(t=>t.type==='savings_in'||t.type==='savings_out');
+  el.innerHTML = moves.length ? moves.map(t=>txRow(t,false)).join('')
+    : '<div class="empty">No savings yet. Tap Add to Savings and put some money aside.</div>';
+}
+$('btn-savings-history').onclick=()=>{ savingsHistoryOpen=!savingsHistoryOpen;
+  $('btn-savings-history').textContent=savingsHistoryOpen?'Hide History':'History';
+  renderSavingsHistory(); };
+function openSavings(mode){
+  savingsMode=mode; const t=totals();
+  $('savings-title').textContent = mode==='in' ? '🏦 Add to Savings' : '🏦 Withdraw from Savings';
+  $('savings-desc').innerHTML = mode==='in'
+    ? 'Money moved into the Savings Box is deducted from your usable Balance, so Balance shows what you have to live on. It is <b>not</b> kharcha — reports do not change.'
+    : 'Money taken out of the Savings Box comes back into your usable Balance. It is <b>not</b> income — reports do not change.';
+  $('savings-usable').textContent=fmt(t.balance);
+  $('savings-current').textContent=fmt(t.savings);
+  $('input-savings-amount').value=''; $('input-savings-note').value='';
+  $('savings-preview').classList.add('hidden');
+  $('btn-save-savings').textContent = mode==='in' ? 'Add to Savings' : 'Withdraw';
+  $('modal-savings').classList.remove('hidden');
+  setTimeout(()=>$('input-savings-amount').focus(),60);
+}
+$('btn-savings-add').onclick=()=>openSavings('in');
+$('btn-savings-withdraw').onclick=()=>openSavings('out');
+function savingsError(amount){
+  const t=totals();
+  if(!Number.isFinite(amount)||amount<=0) return 'Enter an amount first.';
+  if(savingsMode==='in'&&amount>t.balance)
+    return 'You only have '+fmt(t.balance)+' usable balance. You cannot save more than that.';
+  if(savingsMode==='out'&&amount>t.savings)
+    return 'Savings Box has only '+fmt(t.savings)+'. You cannot withdraw more than that.';
+  return '';
+}
+$('input-savings-amount').addEventListener('input',()=>{
+  const v=parseFloat($('input-savings-amount').value), box=$('savings-preview'), t=totals();
+  if(!Number.isFinite(v)||v<=0){ box.classList.add('hidden'); return; }
+  const err=savingsError(v);
+  box.classList.remove('hidden');
+  box.innerHTML = err ? '⚠️ '+esc(err)
+    : savingsMode==='in'
+      ? `Usable Balance <b>${fmt(t.balance)}</b> → <b>${fmt(t.balance-v)}</b> to live on<br>Savings Box <b>${fmt(t.savings)}</b> → <b>${fmt(t.savings+v)}</b>`
+      : `Savings Box <b>${fmt(t.savings)}</b> → <b>${fmt(t.savings-v)}</b><br>Usable Balance <b>${fmt(t.balance)}</b> → <b>${fmt(t.balance+v)}</b> to live on`;
+});
+$('btn-save-savings').onclick=()=>{
+  const v=Math.round((parseFloat($('input-savings-amount').value)||0)*100)/100;
+  const err=savingsError(v);
+  if(err){ toast(err,'warn'); return; }
+  const note=$('input-savings-note').value.trim();
+  bgWrite(addDoc(col('transactions'),{
+    type: savingsMode==='in' ? 'savings_in' : 'savings_out',
+    amount:v,
+    note: (savingsMode==='in' ? 'Added to Savings' : 'Withdrawn from Savings') + (note ? ' — '+note : ''),
+    category:'Savings', eventId:'', date:todayISO(), createdAtMs:Date.now() }));
+  $('modal-savings').classList.add('hidden');
+  toast(savingsMode==='in' ? 'Saved: '+fmt(v)+' in Savings Box' : 'Withdrawn: '+fmt(v)+' back to Balance');
 };
 
 /* ---------- BILL SPLIT ---------- */
