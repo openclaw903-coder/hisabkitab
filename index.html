@@ -187,6 +187,8 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
         <button class="btn btn-p btn-block" type="submit" id="tx-submit">Save Entry</button>
         <button class="btn btn-g btn-block hidden" type="button" id="tx-cancel-edit" style="margin-top:8px">Cancel Edit</button>
       </form>
+      <button class="btn btn-a btn-block" type="button" id="btn-split-open-exp" style="margin-top:10px">🧾 Split Bill with Friends</button>
+      <small class="note" style="margin-top:6px">You paid the full bill? Split it — friends' shares become To Receive, only your share counts as kharcha.</small>
     </div>
     <div class="card">
       <div class="flex" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:12px">
@@ -206,6 +208,7 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
 
   <!-- LOANS -->
   <section id="tab-loans" class="hidden">
+    <button class="btn btn-a btn-block" type="button" id="btn-split-open-loans" style="margin-bottom:14px;height:48px;font-size:14px">🧾 Split Bill with Friends</button>
     <div class="seg" style="max-width:420px">
       <button type="button" id="loan-kind-receive" class="on" style="color:#b45309">To Receive</button>
       <button type="button" id="loan-kind-pay">To Pay</button>
@@ -354,6 +357,40 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
   <div class="flex" style="justify-content:flex-end">
     <button class="btn btn-g" data-close="modal-correct" type="button">Cancel</button>
     <button class="btn btn-p" id="btn-save-correction" type="button">Save Correction</button>
+  </div>
+</div></div>
+
+<div id="modal-split" class="modal hidden"><div class="box" style="max-width:440px">
+  <h3 style="margin:0 0 8px">🧾 Split Bill with Friends</h3>
+  <p style="font-size:13px;color:#64748b;margin:0 0 16px">You paid the full bill. Your share becomes your kharcha, and each friend's share becomes <b>To Receive</b> (their debt) with the same description. When they pay you back, tap <b>Mark Received</b> on their name.</p>
+  <div class="field"><label class="fl" for="split-desc">Description (same for everyone)</label>
+  <input id="split-desc" type="text" placeholder="e.g. Dinner at Cafe, Petrol for trip"></div>
+  <div class="flex">
+    <div class="field" style="flex:1"><label class="fl" for="split-total">Total bill you paid (Rs.)</label>
+    <input id="split-total" type="number" min="1" step="any" placeholder="e.g. 5000" style="font-size:17px;font-weight:700"></div>
+    <div class="field" style="flex:1"><label class="fl" for="split-date">Date</label>
+    <input id="split-date" type="date"></div>
+  </div>
+  <div class="field"><label class="fl" for="split-category">Category (for your share)</label>
+    <select id="split-category">
+      <option>Food</option><option>Transport</option><option>Bills</option>
+      <option>Shopping</option><option>Health</option><option>Other</option>
+    </select></div>
+  <div class="field"><label class="fl">Total people (including you)</label>
+    <div class="flex">
+      <button class="btn btn-g" type="button" id="split-minus" style="width:48px;height:42px;font-size:18px">−</button>
+      <input id="split-people" type="number" min="2" max="30" step="1" value="2" style="text-align:center;font-size:17px;font-weight:700">
+      <button class="btn btn-g" type="button" id="split-plus" style="width:48px;height:42px;font-size:18px">+</button>
+    </div></div>
+  <div class="seg">
+    <button type="button" id="split-mode-equal" class="on">Equal split</button>
+    <button type="button" id="split-mode-custom">Custom amounts</button>
+  </div>
+  <div id="split-rows"></div>
+  <div id="split-summary" style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;font-size:13px;margin:14px 0"></div>
+  <div class="flex" style="justify-content:flex-end">
+    <button class="btn btn-g" data-close="modal-split" type="button">Cancel</button>
+    <button class="btn btn-a" id="btn-save-split" type="button">Save Split</button>
   </div>
 </div></div>
 
@@ -542,6 +579,7 @@ function txRow(t, showEvent=true){
     <div class="t">${esc(t.note)}</div>
     <div class="flex" style="gap:6px;flex-wrap:wrap;margin-top:4px">${chip(corr?'Correction':inc?'Income':(t.category||'Other'))}
     ${showEvent&&t.eventId?`<span class="chip" style="background:#fef3c7;color:#92400e">🎉 ${esc(eventName(t.eventId))}</span>`:''}
+    ${t.splitId?'<span class="chip" style="background:#fffbeb;color:#92400e">🧾 Bill split · your share</span>':''}
     <span class="s" style="margin:0">${esc(t.date)}</span></div></div>
     <div class="flex" style="flex-shrink:0"><span class="amt ${corr?'amber':inc?'green':'rose'}">${corr?((+t.amount>=0)?'+':'−'):inc?'+':'−'}${fmt(Math.abs(+t.amount||0))}</span>
     ${corr?'':`<button class="iconbtn" data-edit-tx="${t.id}" title="Edit">✏️</button>`}
@@ -566,10 +604,12 @@ function renderLoans(){
       <div class="loan-top"><div class="t">${esc(l.name)}</div>
       <span class="amt ${loanKind==='receive'?'amber':'rose'}" style="${pend?'':'text-decoration:line-through'}">${fmt(l.amount)}</span></div>
       <div class="s">${l.note?esc(l.note)+' · ':''}${esc(l.date)}${pend?'':' · Settled '+esc(l.settledDate||'')}</div>
+      ${l.splitId?'<div><span class="chip" style="background:#fffbeb;color:#92400e">🧾 Bill split</span></div>':''}
       <div class="loan-actions">
       ${pend?`<button class="btn btn-p" data-settle="${l.id}">${loanKind==='receive'?'Mark Received':'Mark Paid'}</button>`:''}
       <button class="iconbtn" data-edit-loan="${l.id}" title="Edit">✏️</button>
-      <button class="iconbtn" data-del-loan="${l.id}" title="Delete">🗑️</button></div></div>`;
+      <button class="iconbtn" data-del-loan="${l.id}" title="Delete">🗑️</button></div>
+      ${l.splitId&&pend?`<button class="btn btn-g btn-sm" data-del-split="${l.splitId}" type="button" style="align-self:flex-start;color:#e11d48">Delete whole split</button>`:''}</div>`;
   }).join('') : `<div class="empty">${loanFilter==='pending'?'Nothing pending here.':'Nothing settled yet.'}</div>`;
 }
 function renderEvents(){
@@ -812,6 +852,139 @@ $('btn-save-correction').onclick=async()=>{
     toast('Balance corrected to '+fmt(v));
   }catch(ex){ toast('Save failed: '+ex.message,'err'); }
 };
+
+/* ---------- BILL SPLIT ---------- */
+let splitMode='equal';
+let splitFriends=[]; // [{name, amount}] one per friend (people - 1)
+function computeSplit(total, people, mode, customAmounts){
+  total=Math.round((+total||0)*100)/100;
+  people=Math.floor(+people)||0;
+  if(!(total>0)) return {error:'Enter the total bill amount first.'};
+  if(people<2) return {error:'People must be at least 2 (you + one friend).'};
+  let shares;
+  if(mode==='custom'){
+    shares=(customAmounts||[]).map(a=>Math.round((+a||0)*100)/100);
+    if(shares.length!==people-1) return {error:'Enter an amount for every friend.'};
+    if(shares.some(a=>!(a>0))) return {error:'Every friend amount must be more than 0.'};
+    const friendsTotal=Math.round(shares.reduce((x,y)=>x+y,0)*100)/100;
+    const his=Math.round((total-friendsTotal)*100)/100;
+    if(his<0) return {error:'Friends total is '+fmt(friendsTotal)+' — more than the bill '+fmt(total)+'. Reduce amounts by '+fmt(-his)+'.'};
+    return {his, shares, friendsTotal};
+  }
+  const each=Math.round((total/people)*100)/100;
+  shares=Array(people-1).fill(each);
+  const friendsTotal=Math.round(each*(people-1)*100)/100;
+  const his=Math.round((total-friendsTotal)*100)/100; // your share absorbs rounding
+  if(each<=0||his<0) return {error:'Bill is too small to split among '+people+' people.'};
+  return {his, shares, friendsTotal};
+}
+function splitPeopleCount(){
+  return Math.min(30,Math.max(2,Math.floor(parseFloat($('split-people').value))||2));
+}
+function syncSplitFriends(){
+  const n=splitPeopleCount()-1;
+  while(splitFriends.length<n) splitFriends.push({name:'',amount:''});
+  splitFriends.length=n;
+}
+function renderSplitRows(){
+  syncSplitFriends();
+  const total=parseFloat($('split-total').value)||0, people=splitPeopleCount();
+  const calc=computeSplit(total,people,splitMode,splitFriends.map(f=>f.amount));
+  const hisTxt=calc.error?'—':fmt(calc.his);
+  let html=`<div class="row" style="margin-bottom:8px"><div style="flex:1;min-width:0">
+      <div class="t" style="font-size:14px">You (your share)</div>
+      <div class="s">${splitMode==='custom'?'Auto: total − friends':'Counts as your kharcha'}</div></div>
+      <span class="amt rose" id="split-his-amt">${hisTxt}</span></div>`;
+  html+=splitFriends.map((f,i)=>{
+    const amt=splitMode==='equal'
+      ? `<span class="amt amber" style="min-width:86px;text-align:right">${calc.error?'—':fmt(calc.shares[i])}</span>`
+      : `<input type="number" min="0" step="any" placeholder="Rs." value="${esc(f.amount)}" data-split-amt="${i}" style="width:110px;flex-shrink:0">`;
+    return `<div class="flex" style="margin-bottom:8px">
+      <input type="text" placeholder="Friend ${i+1} name" value="${esc(f.name)}" data-split-name="${i}" style="flex:1;min-width:0">
+      ${amt}</div>`;
+  }).join('');
+  $('split-rows').innerHTML=html;
+  updateSplitSummary(calc,total);
+}
+function updateSplitSummary(calc,total){
+  $('split-summary').innerHTML = calc.error
+    ? '⚠️ '+esc(calc.error)
+    : `Bill <b>${fmt(total)}</b> · Your kharcha <b>${fmt(calc.his)}</b> · Friends owe you <b>${fmt(calc.friendsTotal)}</b> (To Receive)<br>Balance will go down by the full ${fmt(total)} now, and come back as friends pay you.`;
+  $('btn-save-split').disabled=!!calc.error;
+  $('btn-save-split').style.opacity=calc.error?'.5':'1';
+  const h=$('split-his-amt'); if(h) h.textContent=calc.error?'—':fmt(calc.his);
+}
+function setSplitMode(m){ splitMode=m;
+  $('split-mode-equal').classList.toggle('on',m==='equal');
+  $('split-mode-custom').classList.toggle('on',m==='custom');
+  renderSplitRows(); }
+function openSplit(){
+  $('split-desc').value=''; $('split-total').value='';
+  $('split-date').value=todayISO(); $('split-category').value='Food';
+  $('split-people').value=2; splitFriends=[];
+  setSplitMode('equal');
+  $('modal-split').classList.remove('hidden');
+  setTimeout(()=>$('split-desc').focus(),60);
+}
+$('btn-split-open-exp').onclick=openSplit;
+$('btn-split-open-loans').onclick=openSplit;
+$('split-mode-equal').onclick=()=>setSplitMode('equal');
+$('split-mode-custom').onclick=()=>setSplitMode('custom');
+$('split-minus').onclick=()=>{ $('split-people').value=Math.max(2,splitPeopleCount()-1); renderSplitRows(); };
+$('split-plus').onclick=()=>{ $('split-people').value=Math.min(30,splitPeopleCount()+1); renderSplitRows(); };
+$('modal-split').addEventListener('input',e=>{
+  const nm=e.target.closest('[data-split-name]'), am=e.target.closest('[data-split-amt]');
+  if(nm){ splitFriends[+nm.dataset.splitName].name=nm.value; return; }
+  if(am){ splitFriends[+am.dataset.splitAmt].amount=am.value;
+    const total=parseFloat($('split-total').value)||0;
+    updateSplitSummary(computeSplit(total,splitPeopleCount(),splitMode,splitFriends.map(f=>f.amount)),total);
+    return; }
+  if(['split-total','split-people'].includes(e.target.id)) renderSplitRows();
+});
+$('btn-save-split').onclick=async()=>{
+  const desc=$('split-desc').value.trim();
+  const total=parseFloat($('split-total').value)||0, people=splitPeopleCount();
+  const date=$('split-date').value||todayISO();
+  if(!desc){ toast('Write a description first, e.g. Dinner','warn'); $('split-desc').focus(); return; }
+  syncSplitFriends();
+  const calc=computeSplit(total,people,splitMode,splitFriends.map(f=>f.amount));
+  if(calc.error){ toast(calc.error,'warn'); return; }
+  const names=splitFriends.map((f,i)=>f.name.trim()||('Friend '+(i+1)));
+  const lines=names.map((n,i)=>n+': '+fmt(calc.shares[i])).join('\n');
+  if(!confirm('Save this bill split?\n\n'+desc+' — '+fmt(total)+' ('+people+' people)\nYour share (kharcha): '+fmt(calc.his)+'\n\nTo Receive:\n'+lines)) return;
+  const splitId='split_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const batch=writeBatch(db), now=Date.now();
+  if(calc.his>0) batch.set(doc(col('transactions')),
+    {type:'expense',amount:calc.his,note:desc,category:$('split-category').value,eventId:'',
+     date,createdAtMs:now,splitId,splitTotal:total,splitPeople:people});
+  names.forEach((n,i)=>batch.set(doc(col('loans')),
+    {kind:'receive',name:n,amount:calc.shares[i],note:desc,date,cashMoved:true,
+     status:'pending',createdAtMs:now,splitId,splitTotal:total,splitPeople:people}));
+  try{
+    await batch.commit();
+    $('modal-split').classList.add('hidden');
+    toast('Bill split saved. Friends owe you '+fmt(calc.friendsTotal));
+    loanKind='receive'; loanFilter='pending';
+    document.querySelectorAll('.loan-filter').forEach(x=>x.classList.toggle('on',x.dataset.f==='pending'));
+    setLoanKind('receive');
+    document.querySelector('[data-tab="loans"]').click();
+  }catch(ex){ toast('Save failed: '+ex.message,'err'); }
+};
+document.addEventListener('click', async e=>{
+  const ds=e.target.closest('[data-del-split]'); if(!ds) return;
+  const sid=ds.dataset.delSplit;
+  const loans=S.loans.filter(l=>l.splitId===sid);
+  const txs=S.transactions.filter(t=>t.splitId===sid);
+  if(loans.some(l=>l.status==='settled')){
+    toast('Some friends already paid this split, so the whole split cannot be deleted. Delete entries one by one instead.','warn'); return; }
+  const desc=(txs[0]&&txs[0].note)||(loans[0]&&loans[0].note)||'this split';
+  if(!confirm('Delete the whole bill split "'+desc+'"?\n\nYour share expense and all '+loans.length+' To Receive entries will be deleted and balance will go back up by the full bill.')) return;
+  const batch=writeBatch(db);
+  for(const l of loans) batch.delete(docRef('loans',l.id));
+  for(const t of txs) batch.delete(docRef('transactions',t.id));
+  await batch.commit();
+  toast('Whole split deleted');
+});
 
 /* ---------- TABS ---------- */
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
