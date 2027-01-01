@@ -1,6 +1,6 @@
 // HisabKitab service worker: cache the app shell so it opens offline.
 // Data itself lives in Firestore with offline persistence; this only caches files.
-const CACHE = 'hisabkitab-shell-v8';
+const CACHE = 'hisabkitab-shell-v9';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './icon-maskable.svg',
   'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js',
   'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js',

@@ -258,6 +258,7 @@ small.note{color:#64748b;font-size:12px;line-height:1.5;display:block}
             <button class="btn btn-g btn-sm loan-filter" data-f="settled" type="button">Settled</button>
           </div>
         </div>
+        <div id="loan-net"></div>
         <div id="loan-list"></div>
       </div>
     </div>
@@ -666,6 +667,38 @@ function groupLoans(list){
   }
   return groups;
 }
+function netPersons(){
+  const byKey={};
+  for(const l of S.loans){
+    if(l.status!=='pending') continue;
+    const key=loanGroupKey(l.name)||'(no name)';
+    if(!byKey[key]) byKey[key]={key,name:String(l.name||'').trim()||'(no name)',receive:0,pay:0};
+    if(l.kind==='receive') byKey[key].receive+=+l.amount||0;
+    else byKey[key].pay+=+l.amount||0;
+  }
+  return Object.values(byKey)
+    .filter(p=>p.receive>0&&p.pay>0)
+    .map(p=>({...p,net:p.receive-p.pay}))
+    .sort((a,b)=>Math.abs(b.net)-Math.abs(a.net));
+}
+function renderLoanNet(){
+  const el=$('loan-net'); if(!el) return;
+  if(loanFilter!=='pending'){ el.innerHTML=''; return; }
+  const people=netPersons();
+  if(!people.length){ el.innerHTML=''; return; }
+  el.innerHTML=`<div style="border:1px solid #bae6fd;background:#f0f9ff;border-radius:14px;padding:14px;margin-bottom:14px">
+    <div style="font-weight:800;font-size:14px;margin-bottom:4px">⚖️ Net Total (plus/minus)</div>
+    <div class="s" style="margin-bottom:10px">Same person in To Receive and To Pay — net after minus:</div>
+    ${people.map(p=>{
+      const label=p.net>0?`Net: <b class="amber">${fmt(p.net)} to receive</b> from ${esc(p.name)}`
+        :p.net<0?`Net: <b class="rose">${fmt(-p.net)} to pay</b> to ${esc(p.name)}`
+        :`Net: <b>Rs. 0 — barabar, hisab clear</b>`;
+      return `<div style="padding:8px 0;border-top:1px solid #e0f2fe">
+        <div class="loan-top"><div class="t">${esc(p.name)}</div><span class="amt ${p.net>=0?'amber':'rose'}">${p.net===0?'Rs. 0':fmt(Math.abs(p.net))}</span></div>
+        <div class="s">To Receive ${fmt(p.receive)} − To Pay ${fmt(p.pay)} = ${label}</div>
+      </div>`;}).join('')}
+  </div>`;
+}
 let openLoanGroups=new Set();
 function loanRow(l){
   const pend=l.status==='pending';
@@ -681,6 +714,7 @@ function loanRow(l){
     ${l.splitId&&pend?`<button class="btn btn-g btn-sm" data-del-split="${l.splitId}" type="button" style="align-self:flex-start;color:#e11d48">Delete whole split</button>`:''}</div>`;
 }
 function renderLoans(){
+  renderLoanNet();
   const list=S.loans.filter(l=>l.kind===loanKind&&l.status===loanFilter);
   $('loan-list-title').textContent=(loanKind==='receive'?'To Receive':'To Pay')+' List';
   if(!list.length){
